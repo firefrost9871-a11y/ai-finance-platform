@@ -1,0 +1,34 @@
+version: '3.8'
+services:
+  postgres:
+    # ... (existing config)
+  
+  redis:
+    # ... (existing config)
+  
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    # ... (existing config)
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - FINNHUB_KEY=${FINNHUB_KEY}
+      - ALPHA_VANTAGE_KEY=${ALPHA_VANTAGE_KEY}
+
+  worker:
+    # Celery for scraping + alerts
+    command: celery -A app.core.celery worker --loglevel=info --concurrency=4
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+  telegram-worker:
+    build: .
+    command: python -m app.core.alerts.telegram_worker
+    depends_on:
+      - redis
